@@ -1,5 +1,25 @@
 # 変更履歴
 
+## 1.9.0
+- イース大全集 (YS COMPLETE WORKS、プロジェクトEGG / 日本ファルコム 2003 年) に対応。
+  イース I～III (PC-8801 版)・IV・V (スーパーファミコン版) の 5 本を、拡大できる窓で表示する
+- MKSetup: Windows Installer (.msi) を、インストーラも msiexec も動かさずに展開するようにした。
+  MSI の表 (Directory / Component / File / Media) を読み取り専用で開き、CAB (外部ファイル・MSI に埋め込みの両方) から
+  setupapi で取り出す。全ファイルに共通する先頭のフォルダ (`Program Files\メーカー\製品` など) は省く。
+  レジストリ・スタートメニュー・アンインストール情報は変更しない。直接の展開に失敗したときだけ従来の方法 (非圧縮ならコピー、
+  それ以外は管理者用インストール) を使う
+- MKSetup: 製品の MSI を選ぶとき、`Setup.ini` の `PackageName` を使い、InstallShield の部品 (`isscript.msi` など) は選ばない
+- MKSetup: 1 枚に複数のゲームが入っている場合、別のフォルダにある登録済みのゲームにもラッパーと設定を置く。
+  また、DirectDraw をインポートに持たない (LoadLibrary / COM で使う) 登録済みのゲームにも置く
+- DirectDraw を COM (`CoCreateInstance` の CLSID_DirectDraw / CLSID_DirectDraw7) で作るゲームも MKWrap が受け持つ。
+  `IDirectDraw::Initialize` は COM で作った直後なら成功を返す
+- ゲームが `LoadLibrary("ddraw.dll")` で読み込み、列挙だけして `FreeLibrary` しても MKWrap を外さない (外されると落ちていた)
+- 窓のままの DirectDraw (`SetCooperativeLevel` が DDSCL_NORMAL) で、窓が MKWrap の読み込み前に作られていた場合も、その窓を拡大表示の対象にする
+
+## 1.8.1
+- ギャラガ (galaga.EXE) の初期設定を追加 (InstallShield 6、パックマン / ディグダグと同じ作り)。速度は元から 60.606Hz のため補正なし。
+  パッドは十字キー/左スティック = 左右移動、A / B = ショット (SPACE)、Back = コイン (F2)、Start = 1P スタート (F3)、RB = 2P スタート (F4)
+
 ## 1.8.0
 - 真サムライスピリッツ 覇王丸地獄変 (SAMURAI2.EXE) に対応。
   CD から直接起動する形式のため MKSetup はゲームのフォルダ (CD の中身) をコピーし、仮想 CD・CD-DA・16 ビットカラーの報告・

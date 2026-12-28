@@ -259,6 +259,19 @@ static HRESULT WINAPI n_DirectDrawCreate(GUID *g, void **pp, void *o)
     return hr;
 }
 
+/* CoCreateInstance で DirectDraw を作るゲーム (イース I～III の EGG など) */
+static const GUID MK_CLSID_DirectDraw  = { 0xD7B70EE0, 0x4340, 0x11CF, { 0xB0, 0x63, 0x00, 0x20, 0xAF, 0xC2, 0xCD, 0x35 } };
+static const GUID MK_CLSID_DirectDraw7 = { 0x3C305196, 0x50DB, 0x11D3, { 0x9C, 0xFE, 0x00, 0xC0, 0x4F, 0xD9, 0x30, 0xC5 } };
+HRESULT mk_DirectDrawCoCreate(REFIID iid, void **pp);
+typedef HRESULT (WINAPI *CoCreateInstance_t)(REFCLSID, LPUNKNOWN, DWORD, REFIID, LPVOID *);
+static CoCreateInstance_t r_CoCreateInstance;
+static HRESULT WINAPI hk_CoCreateInstance(REFCLSID clsid, LPUNKNOWN outer, DWORD ctx, REFIID iid, LPVOID *pp)
+{
+    if (clsid && (IsEqualGUID(clsid, &MK_CLSID_DirectDraw) || IsEqualGUID(clsid, &MK_CLSID_DirectDraw7)) && !outer)
+        return mk_DirectDrawCoCreate(iid, pp);
+    return r_CoCreateInstance(clsid, outer, ctx, iid, pp);
+}
+
 void hooks_install(void)
 {
     real_GetProcAddress = (GetProcAddress_t)GetProcAddress(GetModuleHandleA("kernel32.dll"), "GetProcAddress");
@@ -269,6 +282,8 @@ void hooks_install(void)
         iat_hook(g_exe, "ddraw.dll", "DirectDrawCreateEx", (void *)mk_DirectDrawCreateEx);
         iat_hook(g_exe, "ddraw.dll", "DirectDrawEnumerateA", (void *)mk_DirectDrawEnumerateA);
         iat_hook(g_exe, "ddraw.dll", "DirectDrawEnumerateExA", (void *)mk_DirectDrawEnumerateExA);
+        r_CoCreateInstance = (CoCreateInstance_t)GetProcAddress(LoadLibraryA("ole32.dll"), "CoCreateInstance");
+        if (r_CoCreateInstance) iat_hook(g_exe, "ole32.dll", "CoCreateInstance", (void *)hk_CoCreateInstance);
     } else {
         mkw_log("DirectDraw は置き換えません (本物 / 同じフォルダの ddraw.dll を使用)\n");
         r_DirectDrawCreate = (DDCreate_t)iat_hook(g_exe, "ddraw.dll", "DirectDrawCreate", (void *)n_DirectDrawCreate);

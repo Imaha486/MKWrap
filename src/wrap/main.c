@@ -250,6 +250,9 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID r)
         wchar_t exe[MAX_PATH], *b;
         g_self = h;
         DisableThreadLibraryCalls(h);
+        /* ゲームが LoadLibrary("ddraw.dll") で読み込み、列挙だけして FreeLibrary することがある (イース I～III など)。
+         * フックや監視スレッドが残ったまま外されると落ちるので、プロセスの終了まで外させない */
+        { HMODULE pin; GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, (LPCWSTR)(void *)h, &pin); }
         /* 記録用ヘルパー (rundll32.exe から MkwDump を呼ぶ) として読み込まれた場合は何もしない */
         GetModuleFileNameW(NULL, exe, MAX_PATH);
         b = wcsrchr(exe, L'\\'); b = b ? b + 1 : exe;

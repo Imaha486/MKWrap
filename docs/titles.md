@@ -43,6 +43,13 @@
 - 速度: ディグダグ・パックマンは元から 60.606Hz で動作 (CPU 割り込み回数で確認)。補正なし。
 - クレジット/スタートはメニューのショートカット (F2/F3) なので、パッドからはキー入力メッセージとして送ります (`PostKeyMessages=2`)。
 
+### ギャラガ (galaga.EXE)
+- ディグダグ / パックマンと同じ作り (InstallShield 6、Z80 エミュレータ `Z80emu.dll`、画面は GDI で 448x576)。
+- 速度: 元から 60.606Hz で動作 (10ms のタイマーで進め、画面の更新は毎秒 60.61 回を確認)。補正なし。
+- 操作 (ゲームの初期設定): 左右移動 = カーソルキー、ショット = SPACE、コイン = F2、1P スタート = F3、2P スタート = F4。
+  パッド: 十字キー/左スティック = 左右移動、A / B = ショット、Back = コイン、Start = 1P スタート、RB = 2P スタート。
+- サウンドの出力先 (スピーカーなど) が 1 つも無い PC では、DirectSound の初期化に失敗したまま進んで異常終了します (ゲーム側の作り)。
+
 ### スプラッターハウス (splatter.exe)
 - 操作: A = ジャンプ (X)、B = アタック (Z)。
 - 速度: 60Hz → `GameHz=60 TargetHz=60.606`。
@@ -142,6 +149,25 @@
 - パッドは 1P のキーに割り当てます: 十字キー/左スティック = 移動、A = A (弱斬り)、B = B (中斬り)、X = C (弱蹴り)、Y = D (中蹴り)、
   RB / LB = A+B (強斬り)、RT / LT = C+D (強蹴り)、Start = スタート。
   ゲームはパッドを直接読む機能 (タイトルの PAD SET でボタン配置を選ぶ) もありますが、二重入力を防ぐためパッドはゲームに見せません (`HideJoysticks=1`)。
+
+## イース大全集 (YS COMPLETE WORKS、プロジェクトEGG)
+
+- 日本ファルコムの 2003 年の製品で、イース I～III (PC-8801 版) とイース IV・V (スーパーファミコン版) を
+  プロジェクトEGG のエミュレータで動かすものです。CD の `YS\INST` にある InstallShield + Windows Installer (`Ys COMPLETE WORKS.msi` と `DATA1.cab`) は
+  使わず、MKSetup 1.9 が MSI の表と CAB から直接取り出します (`Ys1`～`Ys5`、`manual`、`ysstart.exe`)。レジストリは変更しません。
+- 元のインストーラは `HKLM\software\falcom\ProjectEGG\Ys` の `apppath` にインストール先を書き、スターター (`ysstart.exe`) はそれを見て各ゲームを起動します。
+  ゲーム本体はレジストリを使わないため、展開先の各フォルダの EXE を直接起動してください。
+  セーブデータと設定 (`YsC.sav`、`save.dat` など) はそれぞれのフォルダに作られます。
+- イース I～III (`Ys1\Ys.exe` `Ys2\Ys2.exe` `Ys3\Ys3.exe`): DirectDraw をインポートせず、`LoadLibrary("ddraw.dll")` で列挙したあと
+  COM (`CoCreateInstance`) で作り、DirectInput 8 と DirectSound も COM で使います。MKWrap は `ddraw.dll` として置き、
+  1.9 から COM の DirectDraw も受け持つので、窓を拡大して表示できます (640x400 を 2 倍など)。
+  窓の下のステータスバー (FDD ランプ・CAPS・カナ) は拡大表示では見えません。
+  キーボードとパッドは EGG が DirectInput 8 で直接読むため、MKWrap のパッド割り当ては使いません (`Enable=0`)。
+  パッドは [Setting] → [その他] の「ジョイパッドを使う」、テンキーの無いキーボードは「方向キーをテンキーに対応」にチェックします。
+- イース IV・V (`Ys4\YSIV.EXE` `Ys5\YSV.EXE`): DirectDraw・DirectInput・DirectSound をインポートしているので、MKWrap を `dinput.dll` として置きます。
+  パッドはゲームの [Setting] → [パッド設定] で割り当てます (`HideJoysticks=0`、MKWrap の割り当ては使わない)。
+- どのゲームも Alt+Enter (ゲームの Full Screen/Window 切替と同じキー) は MKWrap の擬似フルスクリーンになり、画面の解像度は変えません。
+- 速度はエミュレータ (EGG) 自身が調整するので補正していません。
 
 ## セガ PC
 

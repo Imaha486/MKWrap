@@ -16,7 +16,7 @@
 
 | 区分 | 内容 |
 |---|---|
-| 展開 | セガ PC (`SSP.INI`)、InstallShield 3 (`.Z`)、InstallShield 5/6 (`data1.hdr` / `data1.cab`、CD 上の非圧縮ファイル込み)、Windows Installer (非圧縮 `.msi`、圧縮 `.msi` は管理者用インストール) |
+| 展開 | Windows Installer (`.msi` を msiexec を使わずに直接展開)、セガ PC (`SSP.INI`)、InstallShield 3 (`.Z`)、InstallShield 5/6 (`data1.hdr` / `data1.cab`、CD 上の非圧縮ファイル込み)、Windows Installer (非圧縮 `.msi`、圧縮 `.msi` は管理者用インストール) |
 | 表示 | 任意倍率の拡大 (窓の枠をドラッグして自由に拡縮も可)、Alt+Enter で擬似フルスクリーン (縦横比維持・整数倍指定可)、Direct3D9 または GDI で描画 |
 | DirectDraw | DirectDraw 1～7 をソフトウェアで肩代わり (8/16/32bpp、パレット、カラーキー、フリップ)。ゲームの解像度変更は実際には行わず擬似フルスクリーンで表示 |
 | GDI 描画のゲーム | 窓の DC への描画を論理サイズのキャンバスに受け、拡大表示 |
@@ -35,6 +35,7 @@
 | ディグダグ | digdug.exe | InstallShield 6 | なし (元から 60.606Hz) |
 | ニューラリーX | nrallyX.EXE | InstallShield 6 | なし |
 | パックマン | PacMan.exe | InstallShield 6 | なし (元から 60.606Hz) |
+| ギャラガ | galaga.EXE | InstallShield 6 | なし (元から 60.606Hz) |
 | スプラッターハウス | splatter.exe | Windows Installer | 60Hz → 60.606Hz |
 | レインボーアイランド | Rainbow.exe | InstallShield 6 | なし |
 | 忍者じゃじゃ丸くん | Jajamaru.exe | InstallShield 6 | なし |
@@ -45,6 +46,7 @@
 | バブルボブル | bublbobl.exe | InstallShield 3 | 62.5Hz → 59.185Hz |
 | ガンスターヒーローズ (セガゲーム本舗) | GUNSTAR.exe | なし (CD から直接起動、フォルダをコピー) | 垂直同期 60Hz → 59.92Hz |
 | 真サムライスピリッツ 覇王丸地獄変 | SAMURAI2.EXE | なし (CD から直接起動、フォルダをコピー) | 16ms タイマー (62.5Hz) → 59.185Hz、仮想 CD・CD-DA |
+| イース大全集 (I～V、プロジェクトEGG) | Ys1\Ys.exe ～ Ys5\YSV.EXE | Windows Installer (直接展開) | なし (EGG が調整) |
 | バーチャコップ (Windows 版) | PPJDD.EXE | セガ PC (SSP.INI、フォルダをコピー) | なし (仮想 CD・CD-DA・Indeo 4 の動画) |
 
 未登録のタイトルや、割り当てがゲームと合わない場合は、ゲーム中に **Ctrl+F12** (またはパッドの LB+RB+Back を 1.5 秒押す) で

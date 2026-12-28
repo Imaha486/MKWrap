@@ -17,10 +17,10 @@ WRAP_CFLAGS := -O2 $(WARN) -std=gnu99 -DWINVER=0x0601 -D_WIN32_WINNT=0x0601
 WRAP_LIBS := -static -static-libgcc -lgdi32 -luser32 -lwinmm -ldxguid -luuid -ladvapi32
 
 US_SRC  := $(wildcard third_party/unshield/*.c) third_party/unshield/md5/md5c.c
-SETUP_SRC := src/setup/mksetup.c src/setup/is3.c src/setup/is6.c third_party/blast/blast.c $(US_SRC)
+SETUP_SRC := src/setup/mksetup.c src/setup/msix.c src/setup/is3.c src/setup/is6.c third_party/blast/blast.c $(US_SRC)
 SETUP_CFLAGS := -O2 $(WARN) -std=gnu99 -DUNICODE -D_UNICODE -Isrc/setup -Ithird_party/blast \
                 -Ithird_party/unshield -Ithird_party/unshield/md5
-SETUP_LIBS := -static -lz -lshell32 -lole32 -lcomctl32
+SETUP_LIBS := -static -lz -lshell32 -lole32 -lcomctl32 -lmsi -lsetupapi
 
 .PHONY: all clean dist
 all: $(BUILD)/dinput.dll $(BUILD)/MKSetup.exe

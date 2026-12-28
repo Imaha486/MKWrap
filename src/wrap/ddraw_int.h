@@ -20,6 +20,7 @@ struct DDraw {
     DWORD coop;
     int mode_w, mode_h, mode_bpp;
     Surf *primary;
+    int com_uninit;      /* CoCreateInstance で作られ、まだ Initialize されていない */
 };
 
 struct Pal {

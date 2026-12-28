@@ -1251,7 +1251,13 @@ static HRESULT WINAPI dd_GetVerticalBlankStatus(void *This, BOOL *b)
     *b = ph > 480.0 / 525.0;
     return DD_OK;
 }
-static HRESULT WINAPI dd_Initialize(void *This, GUID *g) { (void)This; (void)g; return DDERR_ALREADYINITIALIZED; }
+static HRESULT WINAPI dd_Initialize(void *This, GUID *g)
+{
+    DDraw *d = SELF(DDraw, This);
+    (void)g;
+    if (d->com_uninit) { d->com_uninit = 0; return DD_OK; }   /* CoCreateInstance で作られたもの */
+    return DDERR_ALREADYINITIALIZED;
+}
 static HRESULT WINAPI dd_RestoreDisplayMode(void *This)
 {
     DDraw *d = SELF(DDraw, This);
@@ -1263,6 +1269,11 @@ static HRESULT WINAPI dd_SetCooperativeLevel(void *This, HWND h, DWORD fl)
     DDraw *d = SELF(DDraw, This);
     mkw_log("SetCooperativeLevel %p %lx\n", (void *)h, (unsigned long)fl);
     d->hwnd = h; d->coop = fl;
+    if (!(fl & DDSCL_FULLSCREEN) && h && !vwin_find(h)) {
+        /* 窓のままの DirectDraw で、窓が MKWrap の読み込み前に作られていた場合 (LoadLibrary で後から読み込まれたとき) */
+        HWND top = GetAncestor(h, GA_ROOT); if (!top) top = h;
+        if (!vwin_find(top)) vwin_register_ext(top);
+    }
     if ((fl & DDSCL_FULLSCREEN) && h) {
         HWND top = GetAncestor(h, GA_ROOT); if (!top) top = h;
         d->hwnd = top;
@@ -1365,6 +1376,18 @@ HRESULT WINAPI mk_DirectDrawCreateEx(GUID *g, void **pp, REFIID iid, void *outer
     *pp = dd_iface(new_dd(), 7);
     mkw_log("DirectDrawCreateEx -> エミュレーション\n");
     return DD_OK;
+}
+/* COM (CoCreateInstance) で DirectDraw を作るゲーム向け (イース I～III の EGG など) */
+HRESULT mk_DirectDrawCoCreate(REFIID iid, void **pp)
+{
+    DDraw *d; HRESULT hr;
+    if (!pp) return E_POINTER;
+    d = new_dd();
+    d->com_uninit = 1;
+    hr = ((IUnknown *)dd_iface(d, 1))->lpVtbl->QueryInterface((IUnknown *)dd_iface(d, 1), iid, pp);
+    ((IUnknown *)dd_iface(d, 1))->lpVtbl->Release((IUnknown *)dd_iface(d, 1));
+    mkw_log("CoCreateInstance(DirectDraw) -> エミュレーション (%s)\n", SUCCEEDED(hr) ? "成功" : "インターフェース無し");
+    return hr;
 }
 HRESULT WINAPI mk_DirectDrawEnumerateA(void *cb, void *ctx)
 {

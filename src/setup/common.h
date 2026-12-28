@@ -23,6 +23,7 @@ void mk_sanitize_rel(wchar_t *rel);           /* \/ 統一、..除去、禁止�
 /* 各形式 */
 int is3_is_archive(const wchar_t *path);
 int is3_extract(const wchar_t *zpath, const wchar_t *outdir, int *nfiles);
+int msi_extract_direct(const wchar_t *msi, const wchar_t *srcdir, const wchar_t *dst);
 int is6_extract(const wchar_t *hdrpath, const wchar_t *outdir, int *nfiles, const wchar_t *srcroot);
 
 #endif

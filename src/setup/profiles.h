@@ -49,6 +49,29 @@ typedef struct {
     L"; 元は起動時に画面を 640x480・16 ビットカラーに切り替えます。ここでは枠付きの窓で表示します (Alt+Enter で全画面)\r\n" \
     L"ModeChangeFullscreen=0\r\n"
 
+/* プロジェクトEGG (イース大全集) */
+#define EGG_DISPLAY \
+    L"; ゲームの Alt+Enter (Full Screen/Window 切替) は MKWrap の擬似フルスクリーンになります (画面の解像度は変えません)\r\n" \
+    L"ModeChangeFullscreen=1\r\n"
+#define EGG88_TIMING L"; 速度はエミュレータ (EGG) 自身が調整するため補正なし。ゲームの [Speed] メニューでも変えられます\r\n"
+#define EGGSFC_TIMING L"; 速度はエミュレータ (EGG) 自身が調整するため補正なし\r\n"
+#define EGG88_INPUT \
+    L"; キーボードとパッドは EGG (エミュレータ) が DirectInput 8 で直接読むため、MKWrap のパッド割り当ては使いません (Enable=0)。\r\n" \
+    L"; パッドを使うときは、ゲームの [Setting] → [その他] で「ジョイパッドを使う」にチェックします。\r\n" \
+    L"; テンキーの無いキーボードでは同じ画面の「方向キーをテンキーに対応」にチェックします\r\n" \
+    L"Enable=0\r\n"
+#define EGGSFC_INPUT \
+    L"; パッドはゲームの [Setting] → [パッド設定] で割り当てます (ゲームがパッドを直接読むので、MKWrap の割り当ては使いません)\r\n" \
+    L"Enable=0\r\nHideJoysticks=0\r\n"
+#define EGG88_NOTE \
+    L"; プロジェクトEGG の PC-8801 エミュレータで動くタイトルです。DirectDraw を COM (CoCreateInstance) で作るため、\r\n" \
+    L"; MKWrap は ddraw.dll として置き、ゲームが ddraw.dll を読み込んだ時点から描画を受け持ちます。\r\n" \
+    L"; 窓の下のステータスバー (FDD ランプ・CAPS・カナ) は拡大表示では表示されません。\r\n" \
+    L"; セーブデータと設定はこのフォルダに作られます。イース大全集のスターター (ysstart.exe) はレジストリを使うため使わず、このフォルダの EXE を直接起動してください\r\n"
+#define EGGSFC_NOTE \
+    L"; プロジェクトEGG のスーパーファミコン エミュレータで動くタイトルです。\r\n" \
+    L"; セーブデータと設定はこのフォルダに作られます。イース大全集のスターター (ysstart.exe) はレジストリを使うため使わず、このフォルダの EXE を直接起動してください\r\n"
+
 static const mk_profile_t g_profiles[] = {
     /* ---- 第1弾 ---- */
     { L"lr1500.exe", L"リブルラブル",
@@ -91,6 +114,11 @@ static const mk_profile_t g_profiles[] = {
     { L"pacman.exe", L"パックマン",
       L"; 元から 60.606Hz で動作しているため調整なし\r\n",
       STD_DIR STD_SYS,
+      L"", L"", NULL, NULL },
+    { L"galaga.exe", L"ギャラガ",
+      L"; 元から 60.606Hz で動作しているため調整なし\r\n",
+      L"; ゲームの初期設定: 左右移動=カーソルキー  ショット=SPACE  コイン=F2  1P スタート=F3  2P スタート=F4\r\n"
+      STD_DIR L"; A/B=ショット(SPACE)\r\nA=SPACE\r\nB=SPACE\r\n" STD_SYS,
       L"", L"", NULL, NULL },
     { L"yd1500.exe", L"妖怪道中記",
       L"; 元は 17ms 間隔 (約58.8Hz) で動くため、時計を進めてアーケードの 60.606Hz に合わせます\r\n"
@@ -216,6 +244,12 @@ static const mk_profile_t g_profiles[] = {
       L"AudioPath=CDDA\r\nVolume=100\r\n",
       L"; 画面の色数が 16 ビットでないと「High Color (16ビット) で…」と表示して起動しないため\r\n"
       L"DesktopBpp=16\r\n" },
+    /* ---- イース大全集 (プロジェクトEGG / 日本ファルコム、2003 年) ---- */
+    { L"ys.exe", L"イース (イース大全集 / PC-8801 版)", EGG88_TIMING, EGG88_INPUT, L"", L"", EGG88_NOTE, NULL, EGG_DISPLAY },
+    { L"ys2.exe", L"イースII (イース大全集 / PC-8801 版)", EGG88_TIMING, EGG88_INPUT, L"", L"", EGG88_NOTE, NULL, EGG_DISPLAY },
+    { L"ys3.exe", L"イースIII (イース大全集 / PC-8801 版)", EGG88_TIMING, EGG88_INPUT, L"", L"", EGG88_NOTE, NULL, EGG_DISPLAY },
+    { L"ysiv.exe", L"イースIV (イース大全集 / スーパーファミコン版)", EGGSFC_TIMING, EGGSFC_INPUT, L"", L"", EGGSFC_NOTE, NULL, EGG_DISPLAY },
+    { L"ysv.exe", L"イースV (イース大全集 / スーパーファミコン版)", EGGSFC_TIMING, EGGSFC_INPUT, L"", L"", EGGSFC_NOTE, NULL, EGG_DISPLAY },
     /* ---- 第3弾: セガゲーム本舗 ---- */
     { L"gunstar.exe", L"ガンスターヒーローズ (セガゲーム本舗)", SEGA_TIMING, SEGA_INPUT, L"", L"", SEGA_NOTE, NULL, SEGA_DISPLAY },
 };

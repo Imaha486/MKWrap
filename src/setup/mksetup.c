@@ -136,12 +136,29 @@ static int find_installer_in(const wchar_t *dir, found_t *f)
         }
     }
     /* MSI */
-    mk_path_join(pat, MAX_PATH * 2, dir, L"*.msi");
-    h = FindFirstFileW(pat, &fd);
-    if (h != INVALID_HANDLE_VALUE) {
-        FindClose(h);
-        f->type = 9; wcscpy(f->dir, dir); mk_path_join(f->file, MAX_PATH * 2, dir, fd.cFileName);
-        return 1;
+    {   /* 製品の MSI を選ぶ: Setup.ini の PackageName、無ければ InstallShield の部品 (isscript.msi など) 以外で一番大きいもの */
+        wchar_t ini[MAX_PATH * 2], pkg[MAX_PATH] = L"", best[MAX_PATH * 2] = L""; DWORD bsz = 0;
+        mk_path_join(ini, MAX_PATH * 2, dir, L"setup.ini");
+        if (mk_file_exists(ini)) GetPrivateProfileStringW(L"Startup", L"PackageName", L"", pkg, MAX_PATH, ini);
+        if (pkg[0]) {
+            mk_path_join(best, MAX_PATH * 2, dir, pkg);
+            if (!mk_file_exists(best)) best[0] = 0;
+        }
+        if (!best[0]) {
+            mk_path_join(pat, MAX_PATH * 2, dir, L"*.msi");
+            h = FindFirstFileW(pat, &fd);
+            if (h != INVALID_HANDLE_VALUE) {
+                do {
+                    if (!_wcsicmp(fd.cFileName, L"isscript.msi") || !_wcsnicmp(fd.cFileName, L"isscript", 8) || !_wcsnicmp(fd.cFileName, L"instmsi", 7)) continue;
+                    if (!best[0] || fd.nFileSizeLow > bsz) { bsz = fd.nFileSizeLow; mk_path_join(best, MAX_PATH * 2, dir, fd.cFileName); }
+                } while (FindNextFileW(h, &fd));
+                FindClose(h);
+            }
+        }
+        if (best[0]) {
+            f->type = 9; wcscpy(f->dir, dir); wcscpy(f->file, best);
+            return 1;
+        }
     }
     return 0;
 }
@@ -249,13 +266,20 @@ static int msi_has_loose_files(const wchar_t *dir)
 static int extract_msi(found_t *f, const wchar_t *dst)
 {
     int count = 0;
+    /* まず MSI の表 (と CAB) から直接展開する。インストーラも msiexec も動かさない */
+    mk_log(L"[Windows Installer] インストーラを使わずに展開します: %ls\r\n", f->file);
+    count = msi_extract_direct(f->file, f->dir, dst);
+    if (count > 0) return count;
+    count = 0;
     if (msi_has_loose_files(f->dir)) {
         mk_log(L"[Windows Installer (非圧縮)] %ls のファイルをコピーします\r\n", f->dir);
         copy_tree(f->dir, dst, 1, &count);
         mk_log(L"%d 個のファイルをコピーしました。\r\n", count);
         return count;
     } else {
-        /* 圧縮された MSI は「管理者用インストール」(展開のみ・登録なし) を使う */
+        mk_log(L"直接の展開に失敗したため、管理者用インストール (展開のみ・登録なし) を試します\r\n");
+    }
+    {
         wchar_t cmd[MAX_PATH * 6]; STARTUPINFOW si; PROCESS_INFORMATION pi; DWORD ec = 1;
         _snwprintf(cmd, MAX_PATH * 6, L"msiexec.exe /a \"%ls\" TARGETDIR=\"%ls\" /qb", f->file, dst);
         mk_log(L"[Windows Installer] 管理者用インストールで展開します:\r\n  %ls\r\n", cmd);
@@ -533,15 +557,11 @@ static void deploy_dplay_stub(const wchar_t *gdir)
     mk_log(L"配置: %ls (%ls が DirectPlay を使うため。Windows 10/11 で DirectPlay が無効でも起動できるようにする代わりの部品)\r\n", out, who);
 }
 
-static int deploy_wrapper(const wchar_t *dir)
+/* 1 つの実行ファイルのフォルダにラッパーと設定を置く */
+static int deploy_one(const wchar_t *exe)
 {
-    wchar_t exe[MAX_PATH * 2], gdir[MAX_PATH * 2], dll[MAX_PATH * 2], ini[MAX_PATH * 2], *p;
+    wchar_t gdir[MAX_PATH * 2], dll[MAX_PATH * 2], ini[MAX_PATH * 2], *p;
     HRSRC r; HGLOBAL g; DWORD sz, w; HANDLE h; const mk_profile_t *prof;
-    mk_log(L"\r\n=== 工程2: 汎用ラッパーの配置 ===\r\n");
-    if (!find_game_exe(dir, exe, 1)) {
-        mk_log(L"DirectInput / DirectDraw を使う実行ファイルが見つかりません。ラッパーは配置しません。\r\n");
-        return -1;
-    }
     wcscpy(gdir, exe);
     p = wcsrchr(gdir, L'\\'); if (p) *p = 0;
     prof = profile_for(exe);
@@ -572,6 +592,49 @@ static int deploy_wrapper(const wchar_t *dir)
     } else if (write_ini(ini, prof, wcsrchr(exe, L'\\') ? wcsrchr(exe, L'\\') + 1 : exe)) mk_log(L"配置: %ls\r\n", ini);
     else mk_log(L"mkwrap.ini を書き込めません\r\n");
     return 0;
+}
+static int is_registered_profile(const wchar_t *exe)
+{
+    const wchar_t *b = wcsrchr(exe, L'\\'); size_t i;
+    b = b ? b + 1 : exe;
+    for (i = 0; i < sizeof g_profiles / sizeof g_profiles[0]; i++) if (!_wcsicmp(b, g_profiles[i].exe)) return 1;
+    return 0;
+}
+/* 1 枚に複数のゲームが入っている場合 (イース大全集など): 別のフォルダにある登録済みのゲームにも置く */
+static void deploy_more(const wchar_t *dir, const wchar_t *done_dir, int depth, int *n)
+{
+    WIN32_FIND_DATAW fd; HANDLE h; wchar_t pat[MAX_PATH * 2];
+    mk_path_join(pat, MAX_PATH * 2, dir, L"*");
+    h = FindFirstFileW(pat, &fd);
+    if (h == INVALID_HANDLE_VALUE) return;
+    do {
+        wchar_t full[MAX_PATH * 2];
+        if (fd.cFileName[0] == L'.') continue;
+        mk_path_join(full, MAX_PATH * 2, dir, fd.cFileName);
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) { if (depth > 0) deploy_more(full, done_dir, depth - 1, n); continue; }
+        if (!ends_with_i(fd.cFileName, L".exe") || !is_registered_profile(full)) continue;
+        if (!_wcsicmp(dir, done_dir)) continue;
+        mk_log(L"\r\n");
+        if (deploy_one(full) == 0) (*n)++;
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+}
+static int deploy_wrapper(const wchar_t *dir)
+{
+    wchar_t exe[MAX_PATH * 2], gdir[MAX_PATH * 2], *p; int n = 0, r;
+    mk_log(L"\r\n=== 工程2: 汎用ラッパーの配置 ===\r\n");
+    if (!find_game_exe(dir, exe, 1)) {
+        /* DirectDraw を LoadLibrary / COM で使い、インポートに出てこないゲームもある (登録済みのタイトルだけ) */
+        deploy_more(dir, L"", 2, &n);
+        if (n) return 0;
+        mk_log(L"DirectInput / DirectDraw を使う実行ファイルが見つかりません。ラッパーは配置しません。\r\n");
+        return -1;
+    }
+    wcscpy(gdir, exe);
+    p = wcsrchr(gdir, L'\\'); if (p) *p = 0;
+    r = deploy_one(exe);
+    deploy_more(dir, gdir, 2, &n);
+    return r;
 }
 
 
